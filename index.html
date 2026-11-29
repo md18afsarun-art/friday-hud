@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#050811" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>◤ Fʀɪᴅᴀʏ.ᴇxᴇ ◢ — Personal AI HUD</title>
+  <style>
+    :root {
+      --bg-dark: #050811;
+      --panel-bg: rgba(12, 18, 34, 0.62);
+      --panel-border: rgba(0, 212, 255, 0.25);
+      --orange-glow: #ff6a00;
+      --orange-bright: #ffae42;
+      --blue-glow: #00d4ff;
+      --text-main: #eaf4ff;
+      --text-dim: #7f95b5;
+      --danger: #ff3b5c;
+      --success: #00e676;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 42%, #0e1830 0%, #050811 65%, #020409 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Subtle HUD Grid */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0, 212, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 212, 255, 0.04) 1px, transparent 1px);
+      background-size: 36px 36px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Top Header Bar */
+    header {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--panel-border);
+      background: rgba(5, 8, 17, 0.75);
+      backdrop-filter: blur(12px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      font-size: 1.05rem;
+      background: linear-gradient(90deg, var(--orange-bright), var(--blue-glow));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .status-badge {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 212, 255, 0.4);
+      color: var(--blue-glow);
+      background: rgba(0, 212, 255, 0.08);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .status-badge.demo {
+      border-color: rgba(255, 106, 0, 0.5);
+      color: var(--orange-bright);
+      background: rgba(255, 106, 0, 0.1);
+    }
+
+    .icon-btn {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      color: var(--text-main);
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.2s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--orange-glow);
+      box-shadow: 0 0 12px rgba(255, 106, 0, 0.3);
+    }
+
+    /* Main HUD Layout */
+    main {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 1fr;
+      gap: 16px;
+      padding: 16px;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      align-items: center;
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+        gap: 14px;
+        padding-bottom: 92px;
+      }
+      .orb-section { order: -1; padding: 10px 0; }
+    }
+
+    /* Glass Panels */
+    .glass-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 16px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 0 20px rgba(0, 212, 255, 0.05);
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--blue-glow);
+    }
+
+    .panel-header span.tag {
+      color: var(--orange-bright);
+      font-size: 0.72rem;
+    }
+
+    .card-item {
+      background: rgba(255, 255, 255, 0.03);
+      border-left: 2px solid var(--orange-glow);
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      font-size: 0.85rem;
+      line-height: 1.4;
+    }
+
+    .card-item.blue {
+      border-left-color: var(--blue-glow);
+    }
+
+    .card-item small {
+      display: block;
+      color: var(--text-dim);
+      font-size: 0.74rem;
+      margin-top: 3px;
+    }
+
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      background: rgba(0, 212, 255, 0.1);
+      border: 1px solid rgba(0, 212, 255, 0.3);
+      color: var(--text-main);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .chip:hover {
+      background: rgba(255, 106, 0, 0.2);
+      border-color: var(--orange-glow);
+    }
+
+    /* Center Core Orb Section */
+    .orb-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .orb-container {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .ring-outer {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px dashed rgba(0, 212, 255, 0.45);
+      animation: spinSlow 18s linear infinite;
+    }
+
+    .ring-middle {
+      position: absolute;
+      inset: 18px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      border-top-color: var(--orange-glow);
+      border-bottom-color: var(--blue-glow);
+      animation: spinReverse 8s linear infinite;
+    }
+
+    .core-orb {
+      width: 135px;
+      height: 135px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff2d6 0%, var(--orange-bright) 28%, var(--orange-glow) 60%, #7a1c00 100%);
+      box-shadow:
+        0 0 35px rgba(255, 106, 0, 0.75),
+        0 0 75px rgba(255, 106, 0, 0.4),
+        inset 0 0 25px rgba(255, 255, 255, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      animation: breathe 3.5s ease-in-out infinite;
+    }
+
+    /* Listening & Speaking States */
+    .orb-container.listening .core-orb {
+      background: radial-gradient(circle at 35% 35%, #e0ffff 0%, #00e5ff 35%, #0077ff 75%, #002266 100%);
+      box-shadow: 0 0 45px rgba(0, 212, 255, 0.9), 0 0 90px rgba(0, 212, 255, 0.5);
+      transform: scale(1.08);
+    }
+
+    .orb-container.speaking .core-orb {
+      animation: pulseSpeak 0.45s ease-in-out infinite alternate;
+      box-shadow: 0 0 55px rgba(255, 140, 0, 0.95), 0 0 100px rgba(0, 212, 255, 0.6);
+    }
+
+    .orb-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #140700;
+      text-transform: uppercase;
+    }
+
+    .orb-container.listening .orb-label { color: #001529; }
+
+    .state-text {
+      margin-top: 14px;
+      font-size: 0.85rem;
+      color: var(--blue-glow);
+      letter-spacing: 1px;
+      min-height: 20px;
+    }
+
+    /* Live Transcript / AI Output Box */
+    .response-box {
+      margin-top: 14px;
+      width: 100%;
+      max-height: 175px;
+      overflow-y: auto;
+      background: rgba(6, 11, 24, 0.8);
+      border: 1px solid rgba(255, 106, 0, 0.35);
+      border-radius: 14px;
+      padding: 12px 14px;
+      text-align: left;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .msg-user {
+      color: var(--text-dim);
+      font-size: 0.8rem;
+      margin-bottom: 6px;
+    }
+
+    .msg-ai {
+      color: var(--text-main);
+    }
+
+    /* Bottom Command Bar */
+    .command-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      background: rgba(5, 8, 17, 0.92);
+      border-top: 1px solid var(--panel-border);
+      backdrop-filter: blur(14px);
+      padding: 10px 14px;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .command-inner {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      max-width: 820px;
+    }
+
+    input[type="text"], input[type="password"] {
+      flex: 1;
+      background: rgba(16, 24, 44, 0.9);
+      border: 1px solid var(--panel-border);
+      color: var(--text-main);
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--orange-glow);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--orange-glow), #ff3d00);
+      border: none;
+      color: #fff;
+      font-weight: 600;
+      padding: 0 16px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .btn-mic {
+      background: rgba(0, 212, 255, 0.15);
+      border: 1px solid var(--blue-glow);
+      color: var(--blue-glow);
+      font-weight: 600;
+      padding: 0 14px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #0b1122;
+      border: 1px solid var(--orange-glow);
+      border-radius: 16px;
+      padding: 20px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 0 40px rgba(255, 106, 0, 0.25);
+    }
+
+    .modal-card h3 {
+      color: var(--orange-bright);
+      margin-bottom: 12px;
+      font-size: 1.05rem;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      margin-bottom: 5px;
+    }
+
+    .form-group input {
+      width: 100%;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    @keyframes spinSlow { 100% { transform: rotate(360deg); } }
+    @keyframes spinReverse { 100% { transform: rotate(-360deg); } }
+    @keyframes breathe {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+    @keyframes pulseSpeak {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.11); }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span class="brand-title">◤ Fʀɪᴅᴀʏ.ᴇxᴇ ◢</span>
+      <span id="modeBadge" class="status-badge demo">DEMO MODE</span>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="icon-btn" onclick="toggleMute()" id="muteBtn">🔊 Voice ON</button>
+      <button class="icon-btn" onclick="openSettings()">⚙️ API Keys</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left HUD: Gmail & Automation Feed -->
+    <section class="glass-panel">
+      <div class="panel-header">
+        <span>📨 Comms & Gmail Feed</span>
+        <span class="tag" id="webhookTag">WEBHOOK: OFF</span>
+      </div>
+      <div id="commsFeed">
+        <div class="card-item">
+          <strong>System Ready</strong>
+          Gemini API key daalte hi FRIDAY live commands, email summaries, aur Make.com actions chalayegi.
+          <small>Tap ⚙️ API Keys at top-right</small>
+        </div>
+        <div class="card-item blue">
+          <strong>Make.com Bridge</strong>
+          Webhook URL connect karke seedha Gmail & Telegram triggers bhejein.
+          <small>Safety confirmation built-in</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- Center HUD: Glowing Core Orb -->
+    <section class="orb-section">
+      <div class="orb-container" id="orbContainer" onclick="startListening()">
+        <div class="ring-outer"></div>
+        <div class="ring-middle"></div>
+        <div class="core-orb">
+          <span class="orb-label" id="orbLabel">TAP ORB</span>
+        </div>
+      </div>
+      <div class="state-text" id="stateText">Online • Tap Orb or Type Below</div>
+
+      <div class="response-box" id="responseBox">
+        <div class="msg-user">System Boot:</div>
+        <div class="msg-ai" id="aiOutput">Namaste Afsarun! ◤ Fʀɪᴅᴀʏ.ᴇxᴇ ◢ online hai. Bolne ke liye glowing orb par tap karo ya neeche command likho.</div>
+      </div>
+    </section>
+
+    <!-- Right HUD: Schedule & Quick Commands -->
+    <section class="glass-panel">
+      <div class="panel-header">
+        <span>📅 JMI & Quick Triggers</span>
+        <span class="tag">2ND YR MECH</span>
+      </div>
+      <div class="card-item blue">
+        <strong>Thermodynamics Class</strong>
+        Monday • 07:30 AM – 09:30 AM
+        <small>JMI Diploma Mechanical Engineering</small>
+      </div>
+      <div class="card-item">
+        <strong>1st Sessional Exams</strong>
+        Starts 16 December 2026
+        <small>Fluid Mechanics & Engineering Drawing prep</small>
+      </div>
+      <div class="quick-chips">
+        <button class="chip" onclick="runQuickPrompt('Mere unread emails summarize karo')">📧 Check Emails</button>
+        <button class="chip" onclick="runQuickPrompt('Aaj ka mera schedule aur exam reminder batao')">📅 Schedule</button>
+        <button class="chip" onclick="runQuickPrompt('Entropy ko 3 line mein viva ke liye samjhao')">⚙️ Viva Note</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Command Bar -->
+  <div class="command-bar">
+    <div class="command-inner">
+      <button class="btn-mic" onclick="startListening()">🎤</button>
+      <input type="text" id="userInput" placeholder="Ask FRIDAY anything (e.g., Check emails, Viva notes)..." onkeydown="if(event.key==='Enter') handleSend()" />
+      <button class="btn-primary" onclick="handleSend()">Send</button>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-card">
+      <h3>⚙️ FRIDAY Core Configuration</h3>
+      <div class="form-group">
+        <label>Google Gemini API Key (Free from AI Studio)</label>
+        <input type="password" id="geminiKeyInput" placeholder="AIzaSy..." />
+      </div>
+      <div class="form-group">
+        <label>Make.com Webhook URL (Optional — for Gmail/Telegram actions)</label>
+        <input type="text" id="webhookInput" placeholder="https://hook.eu2.make.com/..." />
+      </div>
+      <div class="form-group">
+        <label>ElevenLabs API Key (Optional — blank chhodein free voice ke liye)</label>
+        <input type="password" id="elevenKeyInput" placeholder="sk_..." />
+      </div>
+      <div class="form-group">
+        <label>ElevenLabs Voice ID (Default: Rachel/Custom)</label>
+        <input type="text" id="elevenVoiceInput" placeholder="21m00Tcm4TlvDq8ikWAM" />
+      </div>
+      <div class="modal-actions">
+        <button class="icon-btn" onclick="closeSettings()">Cancel</button>
+        <button class="btn-primary" style="padding:8px 16px;" onclick="saveSettings()">Save & Activate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Safety Approval Modal -->
+  <div class="modal-backdrop" id="approvalModal">
+    <div class="modal-card">
+      <h3>🛡️ Action Approval Required</h3>
+      <p id="approvalDesc" style="font-size:0.88rem; color:var(--text-main); line-height:1.5; margin-bottom:12px;"></p>
+      <div class="modal-actions">
+        <button class="icon-btn" onclick="rejectAction()">Cancel</button>
+        <button class="btn-primary" style="padding:8px 16px;" onclick="confirmAction()">Approve & Execute</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let voiceMuted = false;
+    let pendingAction = null;
+
+    const SYSTEM_PROMPT = `Tum FRIDAY (◤ Fʀɪᴅᴀʏ.ᴇxᴇ ◢) ho, Afsarun ki personal AI assistant (JARVIS/ULTRON inspired).
+User Context: Afsarun JMI (Jamia Millia Islamia) mein 2nd-year Diploma in Mechanical Engineering student hain. Unki Thermodynamics class Monday 7:30-9:30 hoti hai aur 1st sessional exams 16 December 2026 se shuru ho rahe hain.
+Rules:
+1. Hamesha smart, crisp Hinglish mein jawab do (2-4 lines max jab tak detail na maangi jaye).
+2. Agar user unread emails check karne, email bhejne, ya Telegram/Make.com action trigger karne ko kahe, toh apne jawab ke bilkul end mein ek JSON block likho is format mein:
+<<<ACTION:{"type":"MAKE_WEBHOOK","intent":"check_emails","summary":"Check unread emails via Make.com"}>>>
+(intent ho sakta hai: check_emails, send_email, check_calendar, ya custom_task).`;
+
+    function getKeys() {
+      return {
+        gemini: localStorage.getItem('friday_gemini_key') || '',
+        webhook: localStorage.getItem('friday_webhook_url') || '',
+        elevenKey: localStorage.getItem('friday_eleven_key') || '',
+        elevenVoice: localStorage.getItem('friday_eleven_voice') || '21m00Tcm4TlvDq8ikWAM'
+      };
+    }
+
+    function updateStatusUI() {
+      const keys = getKeys();
+      const badge = document.getElementById('modeBadge');
+      const whTag = document.getElementById('webhookTag');
+
+      if (keys.gemini) {
+        badge.textContent = 'LIVE AI';
+        badge.classList.remove('demo');
+      } else {
+        badge.textContent = 'DEMO MODE';
+        badge.classList.add('demo');
+      }
+
+      whTag.textContent = keys.webhook ? 'WEBHOOK: READY' : 'WEBHOOK: OFF';
+    }
+
+    function openSettings() {
+      const keys = getKeys();
+      document.getElementById('geminiKeyInput').value = keys.gemini;
+      document.getElementById('webhookInput').value = keys.webhook;
+      document.getElementById('elevenKeyInput').value = keys.elevenKey;
+      document.getElementById('elevenVoiceInput').value = keys.elevenVoice;
+      document.getElementById('settingsModal').classList.add('active');
+    }
+
+    function closeSettings() {
+      document.getElementById('settingsModal').classList.remove('active');
+    }
+
+    function saveSettings() {
+      localStorage.setItem('friday_gemini_key', document.getElementById('geminiKeyInput').value.trim());
+      localStorage.setItem('friday_webhook_url', document.getElementById('webhookInput').value.trim());
+      localStorage.setItem('friday_eleven_key', document.getElementById('elevenKeyInput').value.trim());
+      localStorage.setItem('friday_eleven_voice', document.getElementById('elevenVoiceInput').value.trim() || '21m00Tcm4TlvDq8ikWAM');
+      updateStatusUI();
+      closeSettings();
+      displayAndSpeak("Configuration save ho gayi hai, Afsarun. Systems online!");
+    }
+
+    function toggleMute() {
+      voiceMuted = !voiceMuted;
+      document.getElementById('muteBtn').textContent = voiceMuted ? '🔇 Muted' : '🔊 Voice ON';
+      if (voiceMuted && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function setOrbState(state, label, subtext) {
+      const orb = document.getElementById('orbContainer');
+      orb.classList.remove('listening', 'speaking');
+      if (state) orb.classList.add(state);
+      document.getElementById('orbLabel').textContent = label;
+      document.getElementById('stateText').textContent = subtext;
+    }
+
+    // Speech Recognition (Voice Input)
+    function startListening() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert("Is browser mein voice input supported nahi hai. Chrome use karein ya neeche type karein.");
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'en-IN';
+      recognition.interimResults = false;
+
+      recognition.onstart = () => setOrbState('listening', 'LISTENING', 'Bolिये Afsarun, main sun rahi hoon...
